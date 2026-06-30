@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/baseline.js": { "maxDuration": 60, "memory": 1024 },
+    "api/generate-prompt.js": { "maxDuration": 60, "memory": 1024 },
+    "api/verify.js": { "maxDuration": 120, "memory": 1024 }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" }
+  ]
+}

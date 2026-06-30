@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Change Verifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:#16140f; --paper:#f3efe6; --panel:#fbf9f3; --rule:#d8d1c0;
+    --pass:#2f6b3f; --pass-bg:#e6efe5; --miss:#9a2b1f; --miss-bg:#f5e3df;
+    --warn:#8a6a14; --warn-bg:#f3ead0; --muted:#6f6857; --accent:#b5482e;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font-family:"IBM Plex Mono",monospace; font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:920px; margin:0 auto; padding:48px 24px 96px; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:20px; }
+  h1 { font-family:"Newsreader",serif; font-weight:500; font-size:42px; line-height:1.02; letter-spacing:-0.01em; margin:0 0 6px; }
+  .tagline { font-size:13px; color:var(--muted); max-width:62ch; }
+  .tagline em { font-style:italic; color:var(--accent); }
+
+  .steps { display:flex; margin:28px 0 32px; border:1px solid var(--rule); }
+  .step-tab { flex:1; padding:10px 12px; font-size:11px; letter-spacing:0.03em; text-transform:uppercase;
+    color:var(--muted); background:var(--panel); border-right:1px solid var(--rule); display:flex; align-items:center; gap:8px; }
+  .step-tab:last-child { border-right:none; }
+  .step-tab.active { background:var(--ink); color:var(--paper); }
+  .step-tab .n { font-family:"Newsreader",serif; font-size:16px; font-style:italic; }
+
+  section.card { background:var(--panel); border:1px solid var(--rule); padding:24px; margin-bottom:20px; }
+  .card h2 { font-family:"Newsreader",serif; font-weight:500; font-size:22px; margin:0 0 4px; }
+  .card .why { color:var(--muted); font-size:12.5px; margin:0 0 18px; max-width:64ch; }
+
+  label { display:block; font-size:12px; letter-spacing:0.03em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  textarea, input[type=text] { width:100%; background:var(--paper); border:1px solid var(--rule); color:var(--ink);
+    font-family:"IBM Plex Mono",monospace; font-size:13.5px; padding:12px; resize:vertical; }
+  textarea:focus, input:focus { outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent); }
+  .field { margin-bottom:18px; }
+
+  button { font-family:"IBM Plex Mono",monospace; font-size:13px; font-weight:600; letter-spacing:0.04em;
+    text-transform:uppercase; cursor:pointer; background:var(--ink); color:var(--paper); border:1px solid var(--ink);
+    padding:12px 22px; transition:transform .08s ease; }
+  button:hover:not(:disabled) { transform:translateY(-1px); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:transparent; color:var(--ink); }
+
+  .status { font-size:12.5px; color:var(--muted); margin-top:14px; min-height:1.2em; }
+  .status.err { color:var(--miss); }
+  .status .pulse::after { content:""; animation:dots 1.2s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:"";}25%{content:".";}50%{content:"..";}75%{content:"...";} }
+
+  .ok-note { border-left:3px solid var(--pass); padding-left:12px; font-size:12.5px; color:var(--pass); margin-top:14px; }
+
+  .prompt-box { background:var(--ink); color:var(--paper); padding:16px; font-size:12.5px; line-height:1.6;
+    white-space:pre-wrap; word-break:break-word; margin:14px 0 10px; max-height:340px; overflow:auto; }
+  .prompt-actions { display:flex; gap:10px; align-items:center; }
+  .copied { font-size:12px; color:var(--pass); }
+
+  .assertions { margin-top:16px; border-top:1px solid var(--rule); padding-top:12px; }
+  .assertions .ah { font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .assertions .a { font-size:12.5px; padding:4px 0; border-bottom:1px dotted var(--rule); }
+  .assertions .a b { font-weight:500; }
+
+  .page-block { border:1px solid var(--rule); margin-bottom:24px; }
+  .page-head { background:var(--ink); color:var(--paper); padding:12px 16px; font-size:13px;
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px; word-break:break-all; }
+  .page-head .px { font-size:11px; color:var(--rule); letter-spacing:0.03em; white-space:nowrap; }
+  .ledger { padding:8px 16px 16px; }
+  .verdict-group { margin-top:16px; }
+  .verdict-group .gh { font-size:11px; letter-spacing:0.08em; text-transform:uppercase; padding:4px 8px;
+    display:inline-block; margin-bottom:8px; font-weight:600; }
+  .gh.v-pass { background:var(--pass-bg); color:var(--pass); }
+  .gh.v-miss { background:var(--miss-bg); color:var(--miss); }
+  .gh.v-warn { background:var(--warn-bg); color:var(--warn); }
+  .row { display:grid; grid-template-columns:18px 1fr; gap:10px; padding:7px 0; border-bottom:1px dotted var(--rule); font-size:13px; }
+  .row:last-child { border-bottom:none; }
+  .mark { font-family:"Newsreader",serif; font-style:italic; font-size:15px; line-height:1.2; }
+  .mark.pass{color:var(--pass);} .mark.miss{color:var(--miss);} .mark.warn{color:var(--warn);}
+  .row .target { font-weight:500; }
+  .row .note { color:var(--muted); font-size:12px; display:block; margin-top:2px; }
+  .row .ev { color:var(--muted); font-size:11px; }
+
+  .verdict-banner { font-family:"Newsreader",serif; font-size:20px; font-style:italic; padding:16px;
+    border:1px solid var(--rule); margin-bottom:20px; }
+  .verdict-banner.done { background:var(--pass-bg); color:var(--pass); border-color:var(--pass); }
+  .verdict-banner.loop { background:var(--warn-bg); color:var(--warn); border-color:var(--warn); }
+  .round-tag { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; }
+
+  details.diff { margin:0 16px 16px; }
+  details.diff summary { cursor:pointer; font-size:12px; color:var(--accent); letter-spacing:0.03em; }
+  details.diff img { width:100%; border:1px solid var(--rule); margin-top:8px; }
+
+  .hidden { display:none !important; }
+  footer { margin-top:40px; font-size:11px; color:var(--muted); border-top:1px solid var(--rule); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Change Verifier</h1>
+    <p class="tagline">Send the site before edits. The agent records every page as a before-state, turns the client's request into <em>one Lovable/Replit prompt</em>, then checks the preview after you apply it. Missing changes produce a corrective prompt, and it loops until everything the client asked for is in.</p>
+  </header>
+
+  <div class="steps">
+    <div class="step-tab active" id="tab1"><span class="n">i</span> Before-state</div>
+    <div class="step-tab" id="tab2"><span class="n">ii</span> Build prompt</div>
+    <div class="step-tab" id="tab3"><span class="n">iii</span> Verify preview</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="card" id="step1">
+    <h2>Send the website, before any edits</h2>
+    <p class="why">Paste the live site URLs as they stand now, before applying the client's changes. The agent records the before-state of each page. One URL per line.</p>
+    <div class="field">
+      <label for="pages">Website page URLs</label>
+      <textarea id="pages" rows="5" placeholder="https://client-site.com/&#10;https://client-site.com/about&#10;https://client-site.com/services"></textarea>
+    </div>
+    <button id="btnBaseline">Record before-state</button>
+    <div class="status" id="status1"></div>
+    <div class="ok-note hidden" id="baselineOk"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card hidden" id="step2">
+    <h2>Paste the client's change request</h2>
+    <p class="why">Paste it exactly as the client sent it. The agent splits it into checkable items and writes one combined prompt for Lovable/Replit. Copy the prompt, apply it, then publish a preview.</p>
+    <div class="field">
+      <label for="changes">Client change request</label>
+      <textarea id="changes" rows="7" placeholder="On the About page, change the heading to 'Our Story'.&#10;Replace the team photo on About.&#10;Fix the typo in the second paragraph of Services.&#10;Update the phone number in the footer."></textarea>
+    </div>
+    <button id="btnPrompt">Generate Lovable/Replit prompt</button>
+    <button class="ghost" id="btnReBaseline">Start over</button>
+    <div class="status" id="status2"></div>
+
+    <div class="hidden" id="promptOut">
+      <div class="prompt-box" id="promptText"></div>
+      <div class="prompt-actions">
+        <button id="btnCopy">Copy prompt</button>
+        <span class="copied hidden" id="copied">Copied</span>
+      </div>
+      <div class="assertions" id="assertionList"></div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card hidden" id="step3">
+    <h2>Send the preview link to verify</h2>
+    <p class="why">After you apply the prompt and publish, paste the preview URLs in the same order as the pages above. Leave blank to reuse the original URLs. The agent compares the preview to the before-state and checks every requested change against the client's original request.</p>
+    <div class="field">
+      <label for="preview">Preview URLs (optional, same order)</label>
+      <textarea id="preview" rows="4" placeholder="leave blank to reuse the URLs from step i"></textarea>
+    </div>
+    <button id="btnVerify">Verify changes</button>
+    <div class="status" id="status3"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="report"></section>
+
+  <footer>
+    Verify-only agent. It writes prompts and checks results; it never edits the site itself. Deterministic DOM &amp; pixel comparison + Claude for parsing, prompt-writing, and triage. A human applies every prompt and signs off.
+  </footer>
+</div>
+
+<script>
+let BASELINE = null;
+let ASSERTIONS = null;
+let ROUND = 0;
+const MAX_ROUNDS = 5;
+
+const $ = (id) => document.getElementById(id);
+const setActive = (n) => ["tab1","tab2","tab3"].forEach((t,i)=>$(t).classList.toggle("active", i===n-1));
+
+// STEP 1
+$("btnBaseline").addEventListener("click", async () => {
+  const pages = $("pages").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const s = $("status1"); s.className="status";
+  if (!pages.length) { s.className="status err"; s.textContent="Add at least one page URL."; return; }
+  $("btnBaseline").disabled = true;
+  s.innerHTML='<span class="pulse">Loading and recording each page</span>';
+  try {
+    const r = await fetch("/api/baseline",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error||"Baseline failed.");
+    BASELINE = data;
+    s.textContent="";
+    $("baselineOk").classList.remove("hidden");
+    $("baselineOk").textContent = `Before-state recorded for ${data.pages.length} page(s) at ${new Date(data.capturedAt).toLocaleTimeString()}.`;
+    $("step2").classList.remove("hidden");
+    setActive(2);
+    $("step2").scrollIntoView({behavior:"smooth",block:"start"});
+  } catch(e){ s.className="status err"; s.textContent=e.message; }
+  finally { $("btnBaseline").disabled=false; }
+});
+
+$("btnReBaseline").addEventListener("click", () => {
+  BASELINE=null; ASSERTIONS=null; ROUND=0;
+  $("baselineOk").classList.add("hidden");
+  $("promptOut").classList.add("hidden");
+  ["step2","step3"].forEach(id=>$(id).classList.add("hidden"));
+  $("report").innerHTML="";
+  setActive(1);
+  $("step1").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+// STEP 2
+$("btnPrompt").addEventListener("click", async () => {
+  const changeList = $("changes").value.trim();
+  const s = $("status2"); s.className="status";
+  if (!BASELINE) { s.className="status err"; s.textContent="Record the before-state first."; return; }
+  if (!changeList) { s.className="status err"; s.textContent="Paste the client's change request."; return; }
+  $("btnPrompt").disabled = true;
+  s.innerHTML='<span class="pulse">Parsing request and writing the prompt</span>';
+  try {
+    const r = await fetch("/api/generate-prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({changeList,baseline:BASELINE})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error||"Prompt generation failed.");
+    ASSERTIONS = data.assertions;
+    s.textContent="";
+    $("promptText").textContent = data.prompt;
+    renderAssertions(data.assertions);
+    $("promptOut").classList.remove("hidden");
+    $("step3").classList.remove("hidden");
+    setActive(3);
+  } catch(e){ s.className="status err"; s.textContent=e.message; }
+  finally { $("btnPrompt").disabled=false; }
+});
+
+$("btnCopy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("promptText").textContent);
+  $("copied").classList.remove("hidden");
+  setTimeout(()=>$("copied").classList.add("hidden"),1600);
+});
+
+function renderAssertions(a){
+  if(!a||!a.length){ $("assertionList").innerHTML=""; return; }
+  let h='<div class="ah">Checklist the agent will verify against ('+a.length+')</div>';
+  for(const x of a) h+=`<div class="a"><b>${esc(x.target)}</b> — ${esc(x.expected)} <span style="color:var(--muted)">[${esc(x.page_hint||"")}]</span></div>`;
+  $("assertionList").innerHTML=h;
+}
+
+// STEP 3 (also used for corrective re-verify)
+$("btnVerify").addEventListener("click", runVerify);
+
+async function runVerify() {
+  const s = $("status3"); s.className="status";
+  if (!BASELINE || !ASSERTIONS) { s.className="status err"; s.textContent="Generate the prompt first."; return; }
+  const previewPages = $("preview").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  ROUND += 1;
+  $("btnVerify").disabled = true;
+  s.innerHTML='<span class="pulse">Re-loading preview and comparing to before-state</span>';
+  try {
+    const r = await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({assertions:ASSERTIONS,baseline:BASELINE,previewPages})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error||"Verification failed.");
+    s.textContent="";
+    renderReport(data);
+  } catch(e){ s.className="status err"; s.textContent=e.message; ROUND-=1; }
+  finally { $("btnVerify").disabled=false; }
+}
+
+function renderReport(data){
+  const rep=$("report");
+  let html="";
+
+  if (data.complete){
+    html += `<div class="verdict-banner done">All requested changes verified on the preview. <span class="round-tag">round ${ROUND}</span></div>`;
+  } else {
+    const capped = ROUND >= MAX_ROUNDS;
+    html += `<div class="verdict-banner loop">${data.missingCount} change(s) still missing${data.uncertainCount?`, ${data.uncertainCount} uncertain`:""}. <span class="round-tag">round ${ROUND} of ${MAX_ROUNDS}</span></div>`;
+    if (data.correctivePrompt){
+      html += `<section class="card"><h2>Corrective prompt</h2>`;
+      html += `<p class="why">${capped ? "Round limit reached. These items keep failing to apply, handle them manually in Lovable/Replit." : "Copy this, reapply it in Lovable/Replit, republish, then verify again. It targets only the unfinished items."}</p>`;
+      html += `<div class="prompt-box" id="corrText">${esc(data.correctivePrompt)}</div>`;
+      html += `<div class="prompt-actions"><button id="btnCopyCorr">Copy corrective prompt</button>${capped?"":`<button class="ghost" id="btnReVerify">Verify again</button>`}<span class="copied hidden" id="copiedCorr">Copied</span></div></section>`;
+    }
+  }
+
+  for (const page of data.pages){
+    const v=page.verdict;
+    html+='<div class="page-block">';
+    html+=`<div class="page-head"><span>${esc(page.previewUrl||page.url)}</span><span class="px">pixel diff ${page.pixelDiff.diffPercent}% · height ${page.pixelDiff.heightChangedPx>=0?"+":""}${page.pixelDiff.heightChangedPx}px</span></div>`;
+    html+='<div class="ledger">';
+    html+=group("v-pass","Applied",(v.applied||[]).map(x=>row("pass","✓",x.target,x.evidence_path?`evidence: ${x.evidence_path}`:"",null)));
+    html+=group("v-miss","Missing — did not land",(v.missing||[]).map(x=>row("miss","✗",x.target,"",x.expected||x.note)));
+    html+=group("v-warn","Uncertain — human check",(v.uncertain||[]).map(x=>row("warn","?",x.target,"",x.note)));
+    html+=group("v-warn","Unrequested changes — safety flag",(v.unrequested_changes||[]).map(x=>row("warn","!",x.what_changed,x.path?`at: ${x.path}`:"",null)));
+    html+='</div>';
+    if(v.summary) html+=`<div class="summary" style="font-family:'Newsreader',serif;font-style:italic;font-size:15px;padding:12px 16px;border-top:1px solid var(--rule)">${esc(v.summary)}</div>`;
+    html+=`<details class="diff"><summary>View pixel-diff overlay</summary><img src="data:image/png;base64,${page.pixelDiff.diffImageBase64}" alt="pixel diff overlay" /></details>`;
+    html+='</div>';
+  }
+  rep.innerHTML=html;
+
+  const cc=$("btnCopyCorr");
+  if(cc) cc.addEventListener("click",async()=>{await navigator.clipboard.writeText($("corrText").textContent);$("copiedCorr").classList.remove("hidden");setTimeout(()=>$("copiedCorr").classList.add("hidden"),1600);});
+  const rv=$("btnReVerify");
+  if(rv) rv.addEventListener("click",()=>{ $("step3").scrollIntoView({behavior:"smooth",block:"start"}); runVerify(); });
+
+  rep.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function group(cls,title,rows){ if(!rows.length) return ""; return `<div class="verdict-group"><span class="gh ${cls}">${title} · ${rows.length}</span>${rows.join("")}</div>`; }
+function row(mark,glyph,target,ev,note){ return `<div class="row"><span class="mark ${mark}">${glyph}</span><span><span class="target">${esc(target||"")}</span>${ev?`<span class="ev"> — ${esc(ev)}</span>`:""}${note?`<span class="note">${esc(note)}</span>`:""}</span></div>`; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+</script>
+</body>
+</html>

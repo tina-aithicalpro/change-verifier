@@ -1,0 +1,17 @@
+{
+  "name": "website-change-verifier",
+  "version": "1.0.0",
+  "description": "Verify-only agent that checks client-requested website changes against a live URL and flags missed changes and unintended breakage.",
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "baseline": "node scripts/baseline-cli.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "@sparticuz/chromium": "^131.0.0",
+    "playwright-core": "^1.49.1",
+    "pixelmatch": "^6.0.0",
+    "pngjs": "^7.0.0"
+  }
+}
